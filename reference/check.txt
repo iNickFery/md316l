@@ -1,0 +1,27 @@
+1) N–metal interaction (single N in pure fcc metal, a = 3.6 Å)
+   metal  E_bind(oct) eV  d(N-M) Å  E_tet-E_oct eV  barrier eV  E_vac-bind eV
+   Fe              4.937     1.865           2.990       1.776          0.421
+   Cr              5.748     1.882           3.447       1.742          0.647
+   Ni              4.286     1.897           2.538       1.079          0.402
+   fitting targets (not an independent test): octahedral site preferred, barrier about
+   1.4-1.9 eV and N-vacancy binding about 0.3-1.0 eV
+   independent test, N next to one substitutional solute in fcc Fe (positive = attractive):
+   N-Cr +0.116 eV (DFT +0.15 to +0.26)     N-Ni -0.099 eV (DFT -0.13 to -0.06)
+
+2) Short-range repulsion (pair part only), eV
+   N-Fe:  V(0.3)=1584.6 [ZBL 1584.6]  V(0.6)=257.1 [ZBL 257.1]  V(1)=50.0 [ZBL 47.0]  V(1.3)=10.0 [ZBL 16.5]  V(1.6)=0.5 [ZBL 6.6]
+   Fe-Fe:  V(0.3)=4870.0 [ZBL 4870.0]  V(0.6)=715.6 [ZBL 715.6]  V(1)=117.1 [ZBL 117.1]  V(1.3)=36.7 [ZBL 38.3]  V(1.6)=10.7 [ZBL 14.4]
+   electronic stopping of 500 eV N: 35.0 eV/nm (Lindhard-Scharff, expected about 35)
+
+3) Bulk Fe70 Cr18 Ni12
+   lattice constant at 300 K: 3.6245 Å (316L experiment ≈ 3.59 Å)
+   relaxed cohesive energy:   -4.377 eV/atom
+
+4) Forces against numerical derivative of the energy
+   largest relative error: 5.56e-9
+
+5) Energy conservation, NVE
+   thermal run, 2 ps at dt = 1 fs:   ΔE = 1.91e-5 eV/atom
+   300 eV cascade, 0.5 ps adaptive:  ΔE = -1.248 eV total (0.416 % of ion energy)
+
+RESULT: all numerical checks passed

@@ -1,0 +1,10 @@
+Tracer diffusion of N in Fe70Cr18Ni12 (bulk, 256 metal + 8 N atoms, 1500 ps per run)
+
+T (K)   runs   D (cm²/s)      std. error   N MSD at fit end (Å²)   metal MSD (Å²)   in fit
+ 1450      4     1.216e-7      1.76e-8                     3.6             0.16   no
+ 1600      4     2.908e-7      5.17e-8                     8.6             0.19   yes
+ 1750      4     6.689e-7      4.05e-8                    19.5             0.21   yes
+ 1900      4     1.493e-6      1.57e-7                    40.6             0.24   yes
+ 2050      4     2.248e-6      2.33e-7                    64.0             0.29   yes
+
+Arrhenius fit D = D0 exp(-Ea/kT):  Ea = 1.30 ± 0.11 eV,  D0 = 3.69e-3 cm²/s (factor 2.0)

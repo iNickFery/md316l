@@ -1,0 +1,172 @@
+# Full validation, run manually (Actions tab -> Validation -> Run workflow): 12 single-impact
+# series and the bulk diffusion study in parallel jobs, then the report and the comparison
+# with reference/.
+name: Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      regenerate_bca:
+        description: "Also recompute the RustBCA reference data"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DIFF_PS: "1500"
+  DIFF_REPLICAS: "4"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      runs: ${{ steps.list.outputs.runs }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the Rust version of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Build
+        run: cargo build --release --locked
+      - name: Self-test
+        run: ./target/release/md316l check
+      - name: List the impact runs
+        id: list
+        run: echo "runs=$(sh tools/run_validation.sh list | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: program
+          path: target/release/md316l
+          if-no-files-found: error
+
+  impact:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        run: ${{ fromJSON(needs.build.outputs.runs) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: program
+          path: bin
+      - name: Impacts ${{ matrix.run }}
+        env:
+          RUN: ${{ matrix.run }}
+        run: |
+          chmod +x bin/md316l
+          BIN=bin/md316l sh tools/run_validation.sh "$RUN"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: impact-${{ matrix.run }}
+          path: results/validation/${{ matrix.run }}
+          if-no-files-found: error
+
+  diffusion:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        temperature: [1450, 1600, 1750, 1900, 2050]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: program
+          path: bin
+      - name: Diffusion at ${{ matrix.temperature }} K
+        env:
+          T: ${{ matrix.temperature }}
+        run: |
+          chmod +x bin/md316l
+          bin/md316l diffusion --diff-temps "$T" --diff-ps "$DIFF_PS" --replicas "$DIFF_REPLICAS" \
+            --out "results/diffusion_$T"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: diffusion-${{ matrix.temperature }}
+          path: results/diffusion_${{ matrix.temperature }}/diffusion_runs.csv
+          if-no-files-found: error
+
+  report:
+    needs: [build, impact, diffusion]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: program
+          path: bin
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: impact-*
+          path: parts
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: diffusion-*
+          path: parts
+      - name: Collect the parts
+        run: |
+          chmod +x bin/md316l
+          mkdir -p results/validation results/diffusion_bulk
+          for name in $(sh tools/run_validation.sh list); do
+            cp -r "parts/impact-$name" "results/validation/$name"
+          done
+          # one journal: the two header lines of the first part, then the runs of all parts
+          journals=(parts/diffusion-*/diffusion_runs.csv)
+          {
+            head -n 2 "${journals[0]}"
+            for j in "${journals[@]}"; do tail -n +3 "$j"; done
+          } > results/diffusion_bulk/diffusion_runs.csv
+      - name: Report and figures
+        run: |
+          BIN=bin/md316l sh tools/run_validation.sh report
+          bin/md316l diffusion --diff-temps 1450,1600,1750,1900,2050 --diff-ps "$DIFF_PS" \
+            --replicas "$DIFF_REPLICAS" --out results/diffusion_bulk
+          {
+            cat results/validation/validation.md
+            echo; echo '### Bulk diffusion'; echo '```'; cat results/diffusion_bulk/diffusion_bulk.txt; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: validation-results
+          path: results/
+          retention-days: 90
+      - name: Compare impacts with the reference
+        run: |
+          mapfile -t names < <(sh tools/run_validation.sh list)
+          python3 tools/compare.py impact results/validation "${names[@]}"
+      - name: Compare diffusion with the reference
+        if: ${{ !cancelled() }}
+        run: python3 tools/compare.py diffusion results/diffusion_bulk
+
+  binary-collision-reference:
+    if: ${{ inputs.regenerate_bca }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the Rust version of rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          echo "RUSTUP_TOOLCHAIN=$(rustup show active-toolchain | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Run RustBCA
+        run: sh tools/rustbca_reference.sh "$RUNNER_TEMP/bca"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bca-reference
+          path: ${{ runner.temp }}/bca/out/bca*.csv
+          if-no-files-found: error
+      - name: Compare with the stored data
+        run: python3 tools/compare.py bca "$RUNNER_TEMP/bca/out"

@@ -1,0 +1,24 @@
+N implantation into 316L (Fe70 Cr18 Ni12) - summary
+====================================================
+Ion energy 500 eV, incidence 7°, substrate 300 K, electronic stopping on
+Slab 10x10x14 fcc cells, 5600 metal atoms, a(T) = 3.6251 Å, area 1.314e-13 cm²
+4 replicas x 120 ions = 480 ions; fluence per target 9.13e14 ions/cm²
+Simulated bombardment time per target: 144.0 ps; seed 2026; wall time 2312 s
+
+Final values (mean ± standard error over replicas)
+  Implantation (retained fraction) : 0.775 ± 0.018   (372 N atoms)
+  Reflection coefficient R_N       : 0.219 ± 0.015   (105 ions), mean energy 131.2 eV, energy reflection 0.0574
+  Sputtering yield Y (metal/ion)   : 1.123 ± 0.042   (539 atoms: Fe 406, Cr 56, Ni 77), mean energy 11.8 eV
+  Trapped N                        : 371 (99.7 % of implanted; at vacancies 33, other sites 338)
+  Diffusing (mobile) N             : 1 (0.3 % of implanted)
+  Adsorbed on surface / in flight  : 1 / 0
+  Re-emitted later / transmitted   : 2 / 0
+  N balance                        : 480 accounted of 480
+  Electronic energy loss           : 86.0 eV per ion (17.2 % of the ion energy, all moving atoms)
+  Range after own cascade          : Rp = 11.96 Å, straggling 7.16 Å, max 43.36 Å (372 ions)
+  Final depth of implanted N       : mean 12.19 Å, std 7.21 Å, max 43.73 Å (372 atoms)
+
+N diffusion during annealing (20 ps per temperature)
+     900 K : D ≲ 1.98e-7 ± 6.2e-8 cm²/s   (10 of 373 N moved > 1.5 Å, 0 left the surface)  [not diffusive yet: upper bound only]
+    1200 K : D ≲ 3.14e-7 ± 6.3e-8 cm²/s   (23 of 372 N moved > 1.5 Å, 0 left the surface)  [not diffusive yet: upper bound only]
+    1500 K : D ≲ 8.86e-7 ± 1.5e-7 cm²/s   (66 of 369 N moved > 1.5 Å, 0 left the surface)  [not diffusive yet: upper bound only]

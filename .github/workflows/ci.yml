@@ -1,0 +1,59 @@
+# Runs on every push: build, physics/numerics tests, LAMMPS cross-check and a regression run
+# that must reproduce the reference results.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the Rust version of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Build
+        run: cargo build --release --locked
+      - name: Physics and numerics self-test
+        run: |
+          mkdir -p results
+          ./target/release/md316l check | tee results/check.txt
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Independent force check against LAMMPS
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r tools/requirements.txt
+          ./target/release/md316l export --out results/crosscheck
+          LD_LIBRARY_PATH="$RUNNER_TEMP/venv/lib" "$RUNNER_TEMP/venv/bin/python" \
+            tools/lammps_crosscheck.py results/crosscheck potentials/FeNiCr_Zhou2018.eam.alloy
+      - name: Regression run (24 impacts at 500 eV)
+        run: |
+          ./target/release/md316l impact --energy 500 --ions 24 --cells 8 8 12 --bases 6 \
+            --cascade-fs 800 --out results/regression
+          python3 tools/compare.py regression results/regression
+      - name: Short end-to-end run
+        run: |
+          ./target/release/md316l run --ions 5 --replicas 2 --anneal-ps 0 --cells 6 6 8 \
+            --no-movie --out results/smoke
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ci-results
+          path: results/
+          if-no-files-found: warn

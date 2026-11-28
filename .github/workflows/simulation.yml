@@ -1,0 +1,86 @@
+# Manual run of the main simulation (Actions tab -> Simulation -> Run workflow).
+# With the default inputs the result is compared with reference/production.
+name: Simulation
+
+on:
+  workflow_dispatch:
+    inputs:
+      energy:
+        description: "Ion energy (eV)"
+        default: "500"
+      angle:
+        description: "Incidence angle from the surface normal (degrees)"
+        default: "7"
+      ions:
+        description: "Ions per replica"
+        default: "120"
+      replicas:
+        description: "Independent replicas"
+        default: "4"
+      temperature:
+        description: "Substrate temperature (K)"
+        default: "300"
+      anneal_ps:
+        description: "Annealing time per temperature (ps), 0 = skip"
+        default: "20"
+      seed:
+        description: "Random seed"
+        default: "2026"
+      movie:
+        description: "Create viewer.html, movie.gif and movie.mp4"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  simulate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      ENERGY: ${{ inputs.energy }}
+      ANGLE: ${{ inputs.angle }}
+      IONS: ${{ inputs.ions }}
+      REPLICAS: ${{ inputs.replicas }}
+      TEMPERATURE: ${{ inputs.temperature }}
+      ANNEAL_PS: ${{ inputs.anneal_ps }}
+      SEED: ${{ inputs.seed }}
+      MOVIE: ${{ inputs.movie }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the Rust version of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Build
+        run: cargo build --release --locked
+      - name: Self-test
+        run: ./target/release/md316l check
+      - name: Install ffmpeg (for the MP4 video)
+        if: ${{ inputs.movie }}
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Simulate
+        run: |
+          options=(--energy "$ENERGY" --angle "$ANGLE" --ions "$IONS" --replicas "$REPLICAS"
+                   --temp "$TEMPERATURE" --anneal-ps "$ANNEAL_PS" --seed "$SEED" --out results)
+          if [ "$MOVIE" != "true" ]; then options+=(--no-movie); fi
+          ./target/release/md316l run "${options[@]}"
+      - name: Show the summary
+        run: |
+          { echo '### Simulation summary'; echo '```'; cat results/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Compare with the reference (default inputs only)
+        if: >-
+          inputs.energy == '500' && inputs.angle == '7' && inputs.ions == '120' &&
+          inputs.replicas == '4' && inputs.temperature == '300' && inputs.anneal_ps == '20' &&
+          inputs.seed == '2026'
+        run: python3 tools/compare.py production results
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: simulation-results
+          path: results/
+          if-no-files-found: warn
+          retention-days: 90

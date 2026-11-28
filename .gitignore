@@ -1,0 +1,6 @@
+/target/
+/results/
+/results_*/
+/quick/
+*.zip
+__pycache__/

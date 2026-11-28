@@ -1,0 +1,10 @@
+LAMMPS version 20250722, 864 atoms (Fe70 Cr18 Ni12, random displacements)
+potential energy  md316l -3625.317615 eV   LAMMPS -3625.317615 eV   difference 5.20e-10 eV/atom
+force components  rms difference 1.13e-05 eV/A, largest 4.51e-05 eV/A (rms force 1.605 eV/A)
+N-Fe dimer (ZBL region):   r (A)   md316l (eV)   LAMMPS pair zbl (eV)   rel. difference
+                            0.20     3754.6694              3754.6695   2.97e-09
+                            0.30     1584.5818              1584.5818   1.85e-10
+                            0.40      788.6747               788.6747   2.61e-10
+                            0.50      434.6974               434.6974   1.19e-10
+                            0.60      257.0832               257.0832   4.54e-11
+                            0.70      160.0046               160.0046   5.15e-09

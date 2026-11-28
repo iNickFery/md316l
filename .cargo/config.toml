@@ -1,0 +1,5 @@
+# Fixed instruction set for 64-bit Intel/AMD processors (AVX2, 2013 or newer): the same binary
+# behaviour on every machine and on GitHub runners. Do not use target-cpu=native here.
+# On a processor without AVX2 delete this file (the program is then slower).
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=x86-64-v3"]

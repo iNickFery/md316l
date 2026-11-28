@@ -1,0 +1,344 @@
+<title>کاشت نیتروژن در 316L</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: header, large 3-D stage with transport bar, side column with counters and charts */
+:root{
+  --bg:#eef1f5; --panel:#ffffff; --fg:#18212d; --muted:#5d6b7d; --line:#d4dbe4; --accent:#0b62b8;
+  --stage:#0e141d; --stage-fg:#d9e2ee;
+  --c-imp:#0b62b8; --c-trap:#00875f; --c-diff:#c77700; --c-refl:#b42f92; --c-sput:#c02a36;
+  --font:Vazirmatn,Tahoma,"Segoe UI",system-ui,sans-serif; --mono:ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a0f16; --panel:#131b26; --fg:#e4ebf4; --muted:#93a3b8; --line:#263243; --accent:#5aa9ef; --stage:#06090e;
+  --c-imp:#5aa9ef; --c-trap:#2fc796; --c-diff:#f0a73a; --c-refl:#e46cc4; --c-sput:#f2626c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a0f16; --panel:#131b26; --fg:#e4ebf4; --muted:#93a3b8; --line:#263243; --accent:#5aa9ef; --stage:#06090e;
+  --c-imp:#5aa9ef; --c-trap:#2fc796; --c-diff:#f0a73a; --c-refl:#e46cc4; --c-sput:#f2626c; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);direction:rtl;line-height:1.6;
+  padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:1.35rem;margin:0}
+.sub{color:var(--muted);margin:0;font-size:.9rem}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;min-width:0}
+.stage{position:relative;background:var(--stage);border-radius:6px;overflow:hidden;height:min(68vh,640px);min-height:360px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+#labels{pointer-events:none;cursor:default;direction:ltr}
+.clock{position:absolute;top:8px;left:12px;color:var(--stage-fg);font:13px var(--mono);direction:ltr;pointer-events:none;text-shadow:0 0 4px #000;white-space:pre}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button{font:inherit;font-size:.88rem;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=range]{accent-color:var(--accent);direction:ltr}
+#seek{flex:1 1 100%;width:100%}
+label{font-size:.85rem;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.counts{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0}
+.counts dt{display:flex;align-items:center;gap:8px}
+.counts dd{margin:0;text-align:left;font:600 1.15rem var(--mono);font-variant-numeric:tabular-nums}
+.sw{width:11px;height:11px;border-radius:50%;flex:none}
+h2{font-size:.95rem;margin:0 0 6px}
+#chart{width:100%;height:230px;display:block;direction:ltr}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.note{font-size:.82rem;color:var(--muted);margin:0}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>کاشت یون نیتروژن در فولاد زنگ‌نزن 316L</h1>
+    <p class="sub" id="meta"></p>
+  </header>
+  <div class="grid">
+    <section class="card">
+      <div class="stage">
+        <canvas id="gl" aria-label="نمای سه‌بعدی اتم‌ها"></canvas>
+        <canvas id="labels" aria-hidden="true"></canvas>
+        <div class="clock" id="clock"></div>
+      </div>
+      <div class="bar">
+        <input type="range" id="seek" min="0" value="0" aria-label="زمان">
+        <button id="play">توقف</button>
+        <button id="prev">یون قبلی</button>
+        <button id="next">یون بعدی</button>
+        <label>سرعت <input type="range" id="speed" min="2" max="90" value="18"></label>
+      </div>
+      <div class="bar">
+        <button data-view="side" class="on">نمای جانبی</button>
+        <button data-view="angle">سه‌بعدی</button>
+        <button data-view="top">از بالا</button>
+        <label>وضوح فلز <input type="range" id="alpha" min="0" max="100" value="38"></label>
+        <label><input type="checkbox" id="slice"> برش میانی</label>
+        <label><input type="checkbox" id="trail" checked> مسیر یون</label>
+      </div>
+    </section>
+    <aside class="side">
+      <section class="card">
+        <h2>شمارش در همین لحظه</h2>
+        <dl class="counts" id="counts"></dl>
+      </section>
+      <section class="card">
+        <h2>تغییر بر حسب زمان (ps)</h2>
+        <canvas id="chart" aria-label="نمودار شمارش‌ها بر حسب زمان"></canvas>
+      </section>
+      <section class="card">
+        <h2>رنگ اتم‌ها</h2>
+        <div class="legend" id="legend"></div>
+        <p class="note" id="note"></p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+"use strict";
+const D = __DATA__;
+const $ = id => document.getElementById(id);
+const b64 = s => { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return new Int16Array(u.buffer); };
+const base = b64(D.atoms), chg = b64(D.changes), NA = base.length / 5, NF = D.frames.length;
+const GONE = 9, SPECIES_N = 3;
+
+/* ---------- display classes ---------- */
+const CLASS = [null,
+  {name:"فلز جابه‌جاشده با یون فعلی", c:[1.00,0.55,0.18], s:2.0},
+  {name:"فلز کندوپاش‌شده", c:[1.00,0.22,0.25], s:2.7},
+  {name:"یون N در حال پرواز", c:[1.00,1.00,1.00], s:3.0},
+  {name:"N در حال نفوذ", c:[1.00,0.80,0.10], s:2.7},
+  {name:"N گیرافتاده", c:[0.20,0.68,1.00], s:2.5},
+  {name:"N گیرافتاده در تهی‌جای", c:[0.15,0.95,0.62], s:2.5},
+  {name:"N بازتابی", c:[1.00,0.38,0.88], s:3.0},
+  {name:"N روی سطح", c:[0.85,0.85,0.85], s:2.7}];
+const METAL = [[0.55,0.63,0.76],[0.42,0.76,0.58],[0.80,0.66,0.42]];
+const hex = c => "#" + c.map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
+
+/* ---------- playback state with keyframes for fast seeking ---------- */
+const offs = new Int32Array(NF + 1);
+for (let f = 0; f < NF; f++) offs[f + 1] = offs[f] + D.frames[f][2];
+const initial = new Int16Array(base);
+for (let i = 0; i < NA; i++) initial[i * 5 + 4] = base[i * 5 + 4] === SPECIES_N ? GONE : 0;
+const isN = new Uint8Array(NA);
+for (let i = 0; i < NA; i++) isN[i] = base[i * 5 + 4] === SPECIES_N ? 1 : 0;
+const KEY = 80, keys = [];
+let work = new Int16Array(initial);
+function apply(state, f) {
+  for (let k = offs[f] * 5, end = offs[f + 1] * 5; k < end; k += 5) {
+    const o = chg[k] * 5;
+    state[o + 1] = chg[k + 1]; state[o + 2] = chg[k + 2]; state[o + 3] = chg[k + 3]; state[o + 4] = chg[k + 4];
+  }
+}
+for (let f = 0; f < NF; f++) { apply(work, f); if (f % KEY === 0) keys.push(new Int16Array(work)); }
+let cur = -1;
+function seek(f) {
+  if (f < cur || f - cur > KEY || cur < 0) { const k = Math.floor(f / KEY); work.set(keys[k]); cur = k * KEY; }
+  while (cur < f) apply(work, ++cur);
+}
+/* state just before the current ion arrived, to tell new damage from old */
+const before = new Int16Array(initial); let beforeIon = -1;
+function stateBefore(n) {
+  if (n === beforeIon) return;
+  beforeIon = n;
+  const end = ionStart[n] - 1;
+  if (end < 0) { before.set(initial); return; }
+  const k = Math.floor(end / KEY); before.set(keys[k]);
+  for (let f = k * KEY + 1; f <= end; f++) apply(before, f);
+}
+const OLD_DAMAGE = [0.86, 0.52, 0.28];
+/* path of the ion that is currently arriving */
+const ionStart = []; for (let f = 0; f < NF; f++) { const n = D.frames[f][1]; if (ionStart[n] === undefined) ionStart[n] = f; }
+const NION = D.frames[NF - 1][1];
+const ionId = []; for (let i = 0, n = 0; i < NA; i++) if (isN[i]) ionId[++n] = i;
+function trailPoints(f) {
+  const n = D.frames[f][1], id = ionId[n], pts = [];
+  for (let g = ionStart[n]; g <= f; g++)
+    for (let k = offs[g] * 5, end = offs[g + 1] * 5; k < end; k += 5)
+      if (chg[k] === id && chg[k + 4] !== GONE) pts.push(chg[k + 1] / 100, chg[k + 2] / 100, chg[k + 3] / 100);
+  return pts;
+}
+
+/* ---------- WebGL ---------- */
+const gl = $("gl").getContext("webgl", {antialias:true, preserveDrawingBuffer:true});
+let prog, buf, loc = {};
+if (gl) {
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
+    attribute vec3 p; attribute vec3 c; attribute float s; uniform mat3 R; uniform vec3 center; uniform vec2 sc; uniform float px; varying vec3 vc;
+    void main(){ vec3 q = R*(p-center); gl_Position = vec4(q.x*sc.x, q.y*sc.y, -q.z/200.0, 1.0); gl_PointSize = s*px; vc = c*(0.86+0.14*clamp(q.z/30.0,-1.0,1.0)); }`));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
+    precision mediump float; varying vec3 vc; uniform float alpha; uniform float flatc;
+    void main(){ if(flatc>0.5){ gl_FragColor = vec4(vc*alpha, alpha); return; }
+      vec2 d = gl_PointCoord*2.0-1.0; float r = dot(d,d); if(r>1.0) discard;
+      float z = sqrt(1.0-r); float l = 0.42+0.58*max(0.0, dot(vec3(d.x,-d.y,z), vec3(-0.4,0.55,0.73)));
+      gl_FragColor = vec4(vc*l*alpha, alpha); }`));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  [["p",3,0],["c",3,12],["s",1,24]].forEach(([n,k,o]) => { const a = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, k, gl.FLOAT, false, 28, o); });
+  ["R","center","sc","px","alpha","flatc"].forEach(n => loc[n] = gl.getUniformLocation(prog, n));
+} else {
+  $("clock").textContent = "WebGL is not available in this browser. Use movie.gif instead.";
+}
+const solid = new Float32Array(NA * 7), soft = new Float32Array(NA * 7);
+
+/* ---------- camera ---------- */
+const VIEWS = {side:[0, 0], angle:[0.65, 0.42], top:[0, Math.PI / 2]};
+let yaw = 0, pitch = 0, zoom = 1;
+const center = [D.lx / 2, D.ly / 2, D.zs - 17];
+/* rows: screen right, screen up, towards the viewer */
+function rotation() {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  return [[cy, sy, 0], [-sy * sp, cy * sp, cp], [sy * cp, -cy * cp, sp]];
+}
+function size(c) { const r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); const w = Math.round(r.width * d), h = Math.round(r.height * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return [w, h, d]; }
+
+function draw() {
+  seek(frame); stateBefore(D.frames[frame][1]);
+  const alpha = $("alpha").value / 100, slice = $("slice").checked;
+  const R = rotation();
+  const [w, h, dpr] = size($("gl"));
+  const unit = Math.min(w / (D.lx * 1.45), h / 66) * zoom;
+  if (gl) {
+    let ns = 0, nm = 0;
+    for (let i = 0; i < NA; i++) {
+      const o = i * 5, cls = work[o + 4];
+      if (cls === GONE) continue;
+      const x = work[o + 1] / 100, y = work[o + 2] / 100, z = work[o + 3] / 100;
+      if (slice && !isN[i] && cls !== 2 && Math.abs(y - D.ly / 2) > D.ly / 7) continue;
+      /* damage left by earlier ions is drawn faintly so the nitrogen stays visible */
+      const old = cls === 1 && before[o + 4] === 1;
+      const k = old ? null : CLASS[cls], col = old ? OLD_DAMAGE : k ? k.c : METAL[base[o + 4]];
+      const arr = k ? solid : soft; let m = (k ? ns++ : nm++) * 7;
+      arr[m] = x; arr[m+1] = y; arr[m+2] = z; arr[m+3] = col[0]; arr[m+4] = col[1]; arr[m+5] = col[2]; arr[m+6] = k ? k.s : 1.75;
+    }
+    gl.viewport(0, 0, w, h);
+    const bg = getComputedStyle(document.documentElement).getPropertyValue("--stage").trim();
+    const n = parseInt(bg.slice(1), 16);
+    gl.depthMask(true); // the depth buffer is only cleared while writing is enabled
+    gl.clearColor((n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix3fv(loc.R, false, new Float32Array([R[0][0],R[1][0],R[2][0], R[0][1],R[1][1],R[2][1], R[0][2],R[1][2],R[2][2]]));
+    gl.uniform3fv(loc.center, center);
+    gl.uniform2f(loc.sc, 2 * unit / w, 2 * unit / h);
+    gl.uniform1f(loc.px, unit);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const put = (data, count, mode, a, flat) => { if (!count) return; gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * 7), gl.DYNAMIC_DRAW); gl.uniform1f(loc.alpha, a); gl.uniform1f(loc.flatc, flat); gl.drawArrays(mode, 0, count); };
+    /* highlighted atoms first (opaque), then the translucent host */
+    gl.depthMask(true); put(solid, ns, gl.POINTS, 1, 0);
+    gl.depthMask(alpha > 0.95); put(soft, nm, gl.POINTS, alpha, 0);
+    gl.depthMask(false);
+    /* box edges and ion path stay on top */
+    gl.disable(gl.DEPTH_TEST);
+    const lines = [];
+    const seg = (a, b, c) => lines.push(...a, ...c, 1, ...b, ...c, 1);
+    const P = (i, j, k) => [i * D.lx, j * D.ly, k ? D.zs : 0];
+    for (const k of [0, 1]) { const c = k ? [0.75,0.82,0.92] : [0.35,0.42,0.52]; seg(P(0,0,k), P(1,0,k), c); seg(P(1,0,k), P(1,1,k), c); seg(P(1,1,k), P(0,1,k), c); seg(P(0,1,k), P(0,0,k), c); }
+    for (const [i, j] of [[0,0],[1,0],[1,1],[0,1]]) seg(P(i,j,0), P(i,j,1), [0.35,0.42,0.52]);
+    if ($("trail").checked) {
+      const t = trailPoints(frame);
+      for (let i = 0; i + 5 < t.length; i += 3) {
+        const a = t.slice(i, i + 3), b = t.slice(i + 3, i + 6);
+        if (Math.abs(a[0] - b[0]) < D.lx / 2 && Math.abs(a[1] - b[1]) < D.ly / 2) seg(a, b, [1, 0.92, 0.45]);
+      }
+    }
+    put(new Float32Array(lines), lines.length / 7, gl.LINES, 0.8, 1);
+  }
+  /* depth scale */
+  const lc = $("labels"); size(lc); const g = lc.getContext("2d"); g.clearRect(0, 0, w, h);
+  if (Math.abs(pitch) < 0.7) {
+    g.font = `${11 * dpr}px ui-monospace,monospace`; g.fillStyle = "#aebccd"; g.textAlign = "left"; g.direction = "ltr";
+    const X = w - 62 * dpr;
+    for (let depth = -10; depth <= 50; depth += 10) {
+      const q = (D.zs - depth - center[2]), Y = h / 2 - q * R[1][2] * unit;
+      if (Y < 12 * dpr || Y > h - 20 * dpr) continue;
+      g.fillRect(X, Y, 6 * dpr, dpr); g.fillText(`${depth} Å`, X + 10 * dpr, Y + 4 * dpr);
+    }
+    g.fillText("depth", X, h - 6 * dpr);
+  }
+  const F = D.frames[frame];
+  $("clock").textContent = `ion ${String(F[1]).padStart(3)} / ${NION}\nt = ${(F[0] / 1000).toFixed(3)} ps`;
+  [...$("counts").querySelectorAll("dd")].forEach((e, i) => e.textContent = F[3 + i]);
+  chart();
+}
+
+/* ---------- chart ---------- */
+const SERIES = [["کاشته‌شده","--c-imp"],["گیرافتاده","--c-trap"],["در حال نفوذ","--c-diff"],["بازتاب‌شده","--c-refl"],["اتم فلزی کندوپاش‌شده","--c-sput"]];
+const tEnd = D.frames[NF - 1][0];
+const yMax = Math.max(1, ...D.frames.map(f => Math.max(f[3], f[7]))) * 1.08;
+function chart() {
+  const c = $("chart"); const [w, h, d] = size(c); const g = c.getContext("2d"); const css = getComputedStyle(document.documentElement);
+  const v = n => css.getPropertyValue(n).trim();
+  g.clearRect(0, 0, w, h);
+  const L = 34 * d, B = 20 * d, T = 6 * d, R = 8 * d, X = t => L + t / tEnd * (w - L - R), Y = n => h - B - n / yMax * (h - B - T);
+  g.font = `${11 * d}px ui-monospace,monospace`; g.lineWidth = d;
+  const step = [1,2,5,10,20,25,50,100,200,500].find(s => yMax / s <= 5) || 1000;
+  g.textAlign = "right";
+  for (let n = 0; n <= yMax; n += step) { g.strokeStyle = v("--line"); g.beginPath(); g.moveTo(L, Y(n)); g.lineTo(w - R, Y(n)); g.stroke(); g.fillStyle = v("--muted"); g.fillText(n, L - 5 * d, Y(n) + 4 * d); }
+  g.textAlign = "center";
+  for (let i = 0; i <= 4; i++) { const t = tEnd * i / 4; g.fillText((t / 1000).toFixed(0), Math.min(X(t), w - 12 * d), h - 5 * d); }
+  SERIES.forEach(([, col], i) => {
+    g.lineWidth = 1.8 * d; g.lineJoin = "round";
+    for (const [from, to, a] of [[0, NF - 1, 0.22], [0, frame, 1]]) {
+      g.globalAlpha = a; g.strokeStyle = v(col); g.beginPath();
+      for (let f = from; f <= to; f++) { const p = D.frames[f]; f === from ? g.moveTo(X(p[0]), Y(p[3 + i])) : g.lineTo(X(p[0]), Y(p[3 + i])); }
+      g.stroke();
+    }
+  });
+  g.globalAlpha = 1; g.strokeStyle = v("--fg"); g.lineWidth = d; g.beginPath(); g.moveTo(X(D.frames[frame][0]), T); g.lineTo(X(D.frames[frame][0]), h - B); g.stroke();
+}
+
+/* ---------- controls ---------- */
+let frame = 0, playing = !window.matchMedia("(prefers-reduced-motion: reduce)").matches, acc = 0, last = 0, dirty = true;
+if (!playing) frame = ionStart[Math.min(10, NION)] || 0;
+const seekBar = $("seek"); seekBar.max = NF - 1;
+const label = () => $("play").textContent = playing ? "توقف" : "پخش";
+const go = f => { frame = Math.max(0, Math.min(NF - 1, f)); seekBar.value = frame; dirty = true; };
+$("play").onclick = () => { if (!playing && frame === NF - 1) go(0); playing = !playing; label(); };
+$("prev").onclick = () => go(ionStart[Math.max(1, D.frames[frame][1] - 1)]);
+$("next").onclick = () => go(ionStart[Math.min(NION, D.frames[frame][1] + 1)]);
+seekBar.oninput = () => { playing = false; label(); go(+seekBar.value); };
+["alpha","slice","trail"].forEach(id => $(id).oninput = () => dirty = true);
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
+  [yaw, pitch] = VIEWS[b.dataset.view]; zoom = 1;
+  document.querySelectorAll("[data-view]").forEach(o => o.classList.toggle("on", o === b)); dirty = true; });
+const cv = $("gl"), touches = new Map();
+cv.onpointerdown = e => { touches.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); };
+cv.onpointerup = cv.onpointercancel = e => touches.delete(e.pointerId);
+cv.onpointermove = e => {
+  const old = touches.get(e.pointerId); if (!old) return;
+  if (touches.size === 2) { const other = [...touches].find(([k]) => k !== e.pointerId)[1];
+    const a = Math.hypot(old[0] - other[0], old[1] - other[1]), b = Math.hypot(e.clientX - other[0], e.clientY - other[1]);
+    if (a > 10) zoom = Math.max(0.5, Math.min(6, zoom * b / a)); }
+  else { yaw -= (e.clientX - old[0]) * 0.008; pitch = Math.max(-0.2, Math.min(Math.PI / 2, pitch + (e.clientY - old[1]) * 0.008));
+    document.querySelectorAll("[data-view]").forEach(o => o.classList.remove("on")); }
+  touches.set(e.pointerId, [e.clientX, e.clientY]); dirty = true; };
+cv.addEventListener("wheel", e => { e.preventDefault(); zoom = Math.max(0.5, Math.min(6, zoom * Math.exp(-e.deltaY * 0.0012))); dirty = true; }, {passive:false});
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.code === "Space" && e.target.tagName !== "BUTTON") { e.preventDefault(); $("play").click(); }
+  if (e.code === "ArrowRight") { playing = false; label(); go(frame + 1); }
+  if (e.code === "ArrowLeft") { playing = false; label(); go(frame - 1); } });
+addEventListener("resize", () => dirty = true);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => dirty = true);
+new MutationObserver(() => dirty = true).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+
+/* ---------- static text ---------- */
+const fa = n => n.toLocaleString("fa-IR", {maximumFractionDigits:1});
+$("meta").textContent = `شبیه‌سازی دینامیک مولکولی • Fe 70٪ ، Cr 18٪ ، Ni 12٪ • یون ${fa(D.energy)} الکترون‌ولت با زاویه ${fa(D.angle)} درجه • دما ${fa(D.temp)} کلوین • ${fa(NION)} یون، یک نمونه`;
+$("counts").innerHTML = SERIES.map(([n, c]) => `<dt><span class="sw" style="background:var(${c})"></span>${n}</dt><dd>0</dd>`).join("");
+$("legend").innerHTML = ["Fe","Ni","Cr"].map((n, i) => `<span><i class="sw" style="background:${hex(METAL[i])}"></i>${n}</span>`).join("") +
+  CLASS.slice(1).map(k => `<span><i class="sw" style="background:${hex(k.c)};box-shadow:0 0 0 1px var(--line)"></i>${k.name}</span>`).join("") +
+  `<span><i class="sw" style="background:${hex(OLD_DAMAGE)};opacity:.5"></i>جابه‌جاشده با یون‌های قبلی (کم‌رنگ)</span>`;
+$("note").textContent = `${fa(D.detailed)} یون اول با جزئیات زمانی بیشتر ضبط شده‌اند و بقیه فشرده‌تر پخش می‌شوند. با کشیدن موس نما را بچرخانید و با غلتک بزرگ‌نمایی کنید. شمارش‌ها مربوط به همین یک نمونه است.`;
+
+function tick(now) {
+  const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
+  if (playing) { acc += dt * $("speed").value; if (acc >= 1) { const n = Math.floor(acc); acc -= n; go(frame + n); if (frame === NF - 1) { playing = false; label(); } } }
+  if (dirty) { dirty = false; draw(); }
+  requestAnimationFrame(tick);
+}
+label(); go(frame); requestAnimationFrame(tick);
+</script>

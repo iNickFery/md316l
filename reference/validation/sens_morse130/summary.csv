@@ -1,0 +1,2 @@
+energy_eV,angle_deg,ions,cells,window_fs,dt_max_fs,dx_max_A,morse_scale,stop_scale,seed,R,R_se,RE,RE_se,retained,retained_se,adsorbed,Y,Y_se,Y_Fe,Y_Ni,Y_Cr,Rp_A,Rp_se,straggling_A,e_electronic_eV,vacancies,vacancies_se,wall_s
+500,7,200,8x8x12,800,2,0.05,1.3,1,2026,0.25000,0.03062,0.06330,0.00942,0.72500,0.03157,0.02500,1.31500,0.08899,0.90500,0.14000,0.27000,9.7859,0.5140,6.1891,78.936,2.515,0.161,354

@@ -1,0 +1,4 @@
+temperature_K,D_cm2_per_s,D_se,N_tracked,N_that_jumped,N_desorbed,statistically_reliable
+900,1.9814e-7,6.2260e-8,373,10,0,false
+1200,3.1362e-7,6.3274e-8,372,23,0,false
+1500,8.8575e-7,1.4829e-7,369,66,0,false

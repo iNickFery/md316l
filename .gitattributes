@@ -1,0 +1,6 @@
+# Unix line endings everywhere: shell scripts must run on Linux, and the reference CSV files
+# are compared character by character.
+* text=auto eol=lf
+*.ttf binary
+*.otf binary
+*.png binary

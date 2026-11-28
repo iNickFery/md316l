@@ -1,0 +1,18 @@
+[package]
+name = "md316l"
+version = "0.1.0"
+edition = "2021"
+description = "Molecular dynamics of nitrogen ion implantation into 316L stainless steel"
+
+[dependencies]
+ab_glyph = "0.2"
+gif = "0.12"
+image = { version = "0.24", default-features = false, features = ["png"] }
+plotters = { version = "0.3.7", default-features = false, features = ["bitmap_backend", "bitmap_encoder", "line_series", "histogram", "errorbar", "svg_backend", "ab_glyph"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
